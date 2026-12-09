@@ -1,32 +1,53 @@
-name: Flatpak Release
+name: Release
 
-on: 
-  workflow_dispatch:
+# Tag a commit on main with a semantic version (1.2.3 or v1.2.3, optionally
+# with a -prerelease suffix) to build and publish a release.
+on:
   push:
-    paths:
-      - 'Cargo.toml'
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+*'
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    container:
-      image: bilelmoussaoui/flatpak-github-actions:gnome-44
-      options: --privileged
-
+  release:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v3
-      - name: Generate release tag
-        id: tag
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag
         run: |
-          echo "release_tag=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)" >> "$GITHUB_OUTPUT"
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+          tag="${GITHUB_REF_NAME#v}"
+          if [[ ! $tag =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' is not a semantic version"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag '$GITHUB_REF_NAME' is not on main"
+            exit 1
+          fi
+          cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if [[ $cargo_version != "$tag" ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match Cargo.toml version '$cargo_version'"
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Build tarball
+        id: build
+        run: scripts/make-tarball.sh
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
         with:
-          bundle: smile-${{ steps.tag.outputs.release_tag }}-x86_64.flatpak
-          manifest-path: com.darkrockstudios.apps.smile.json
-      - name: Publish release package
-        uses: softprops/action-gh-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ steps.tag.outputs.release_tag }}
-          files: smile-${{ steps.tag.outputs.release_tag }}-x86_64.flatpak
+          files: ${{ steps.build.outputs.tarball }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

@@ -11,6 +11,20 @@ A simple emoji picker for GNOME, written in Rust with [iced](https://iced.rs).
   <img width="250" src="https://mijorus.it/kofi-support.png">
 </a>
 
+##  Install
+
+Download `smile-<version>-x86_64-linux.tar.gz` from the [releases page](../../releases), then:
+
+```sh
+tar xzf smile-*-x86_64-linux.tar.gz
+cd smile-*-x86_64-linux
+./install.sh --shortcut
+```
+
+This installs Smile to `~/.local/bin`, adds a launcher and icons, installs the GNOME Shell paste extension, and with `--shortcut` binds `Super+.` (use `--shortcut='<Super>e'` for another key). Log out and back in afterwards so GNOME loads the extension. `--no-extension` skips it. Remove everything with `~/.local/share/com.darkrockstudios.apps.smile/uninstall.sh`.
+
+Requirements: *Noto Color Emoji* and, on Wayland, `wl-clipboard`; on X11, `xdotool`.
+
 ##  Usage
 
 Run `smile`, search or browse by category, and click an emoji. It is copied to the clipboard and pasted into the app you were using.
@@ -23,22 +37,10 @@ Run `smile`, search or browse by category, and click an emoji. It is copied to t
 
 The `☰` button opens the settings.
 
-Smile does not register a system-wide shortcut. Bind one in your desktop settings to:
-
-```sh
-flatpak run com.darkrockstudios.apps.smile
-```
-
 ### Automatic paste
 
 * **X11**: Smile sends `Ctrl+V` with `xdotool`.
-* **Wayland**: Smile emits a D-Bus signal that the Smile GNOME Shell extension turns into a paste. The extension is in `extension/`; install it with:
-
-  ```sh
-  cp -r extension/smile-extension@mijorus.it ~/.local/share/gnome-shell/extensions/
-  ```
-
-  then log out and back in, and enable it with `gnome-extensions enable smile-extension@mijorus.it`. Without the extension, `extras/autopaste-service-install.sh` installs a user service that pastes with `dotool`.
+* **Wayland**: Smile emits a D-Bus signal that the extension in `extension/` turns into a paste. Without the extension, `extras/autopaste-service-install.sh` installs a user service that pastes with `dotool`.
 
 ### Center new windows on GNOME
 

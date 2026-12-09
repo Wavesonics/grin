@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Smile: GNOME emoji picker (Rust, iced), distributed as a Flatpak. App ID: `com.darkrockstudios.apps.smile`.
+Smile: GNOME emoji picker (Rust, iced), distributed as a GitHub release tarball with an install script. App ID: `com.darkrockstudios.apps.smile`.
 
 ## Build & Run
 
@@ -9,10 +9,10 @@ cargo run --release -p smile-ui     # run
 cargo test --workspace
 cargo clippy --workspace --all-targets
 cargo fmt --all
-flatpak-builder build/ com.darkrockstudios.apps.smile.json --user --force-clean   # Flatpak build
+scripts/make-tarball.sh             # release tarball into dist/
 ```
 
-Requires the system *Noto Color Emoji* font at runtime and `wl-copy` on Wayland. No CI beyond the release workflow.
+Requires the system *Noto Color Emoji* font at runtime and `wl-copy` on Wayland.
 
 ## Layout
 
@@ -25,16 +25,16 @@ Cargo workspace in `crates/`:
 
 `extension/smile-extension@mijorus.it/` is the GNOME Shell extension (JS, loaded by GNOME Shell, not built by cargo). It subscribes to the app's `CopiedEmoji` signal, sets the clipboard, and sends Ctrl+V; it also raises the Smile window above others, matching it by app ID and title `Smile`. It still listens for the legacy `it.mijorus.smile` ID too. GNOME Shell on Wayland only reloads extension code at login.
 
-`data/` holds the desktop file, metainfo, and icons installed by the Flatpak manifest. `extras/` has optional Wayland auto-paste helper scripts.
+`data/` holds the desktop file, metainfo, and icons installed by `install.sh` and the Flatpak manifest. `extras/` has optional Wayland auto-paste helper scripts.
 
 ## Gotchas
 
 - The app ID is also the window `app_id` and the D-Bus name. The D-Bus name, object path `/com/darkrockstudios/apps/smile/actions`, interface, and the `CopiedEmoji` / `CopiedEmojiBroadcast` signals are a contract with the GNOME extension and `extras/` scripts. Do not rename them.
 - `usage_history.json` and `custom_tags.json` keep the layout written by the old Python app; do not change their shape.
-- Version lives in `[workspace.package]` in the root `Cargo.toml`. The release workflow triggers on any push touching `Cargo.toml`, derives the git tag from that version, and publishes a GitHub release with the flatpak bundle. Keep `data/com.darkrockstudios.apps.smile.metainfo.xml` releases in sync.
-- The `smile` module in the Flatpak manifest builds with `--share=network` (fine for local builds). Flathub requires vendored crate sources instead.
+- Releases: push a semver tag (`1.2.3` or `v1.2.3`, optional `-rc.1` suffix) on a commit that is on `main`. `.github/workflows/release.yml` checks the tag is semver, is on `main`, and matches `version` in `[workspace.package]` in the root `Cargo.toml`, then runs the tests and publishes `scripts/make-tarball.sh`'s tarball as a GitHub release. Bump `Cargo.toml` (and the `data/com.darkrockstudios.apps.smile.metainfo.xml` releases) before tagging.
+- `install.sh` / `uninstall.sh` ship in the tarball and also work from a source checkout. They hard-code the extension UUID; keep it in sync with `extension/` and `smile-dbus`'s `GNOME_EXTENSION_UUID`.
+- The Flatpak manifest is for local builds only (it builds with `--share=network`) and is not part of the release. It is untested.
 - `crates/smile-data/data/` was generated from OpenMoji and Emojibase by scripts that no longer exist; edit them directly.
-- Release CI uses `bilelmoussaoui/flatpak-github-actions:gnome-44` even though the manifest targets runtime 50. Trust the manifest.
 
 ## Known gaps
 

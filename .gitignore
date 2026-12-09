@@ -4,3 +4,4 @@
 /.flatpak
 .idea
 .DS_Store
+/dist
