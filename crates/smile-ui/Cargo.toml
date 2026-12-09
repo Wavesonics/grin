@@ -1,0 +1,17 @@
+[package]
+name = "smile-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "smile"
+path = "src/main.rs"
+
+[dependencies]
+iced.workspace = true
+arboard.workspace = true
+smile-data = { path = "../smile-data" }
+smile-config = { path = "../smile-config" }
+smile-dbus = { path = "../smile-dbus" }

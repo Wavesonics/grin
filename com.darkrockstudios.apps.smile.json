@@ -1,0 +1,94 @@
+{
+    "id": "com.darkrockstudios.apps.smile",
+    "runtime": "org.gnome.Platform",
+    "runtime-version": "50",
+    "sdk": "org.gnome.Sdk",
+    "sdk-extensions": [
+        "org.freedesktop.Sdk.Extension.rust-stable"
+    ],
+    "command": "smile",
+    "finish-args": [
+        "--share=ipc",
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--talk-name=org.gnome.Shell.Extensions"
+    ],
+    "build-options": {
+        "append-path": "/usr/lib/sdk/rust-stable/bin"
+    },
+    "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "/man",
+        "/share/doc",
+        "/share/gtk-doc",
+        "/share/man",
+        "/share/pkgconfig",
+        "*.la",
+        "*.a"
+    ],
+    "modules": [
+        {
+            "name": "xdotool",
+            "no-autogen": true,
+            "make-args": [
+                "WITHOUT_RPATH_FIX=1"
+            ],
+            "make-install-args": [
+                "PREFIX=${FLATPAK_DEST}"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://github.com/jordansissel/xdotool/archive/v3.20211022.1/xdotool-3.20211022.1.tar.gz",
+                    "sha256": "82b15a944a5e82fee15e0f6116bd9f642bc3d0bb6989fc0ca5ad9dfe35de0847"
+                }
+            ]
+        },
+        {
+            "name": "wl-clipboard",
+            "buildsystem": "meson",
+            "config-opts": [
+                "-Dzshcompletiondir=no",
+                "-Dfishcompletiondir=no"
+            ],
+            "sources": [
+                {
+                    "type": "git",
+                    "url": "https://github.com/bugaevc/wl-clipboard.git",
+                    "commit": "67a7b937895bceec1ae5ccebb10216f63f70ca1b"
+                }
+            ]
+        },
+        {
+            "name": "smile",
+            "buildsystem": "simple",
+            "build-options": {
+                "build-args": [
+                    "--share=network"
+                ]
+            },
+            "build-commands": [
+                "cargo build --release --locked -p smile-ui",
+                "install -Dm755 target/release/smile ${FLATPAK_DEST}/bin/smile",
+                "install -Dm644 data/com.darkrockstudios.apps.smile.desktop -t ${FLATPAK_DEST}/share/applications",
+                "install -Dm644 data/com.darkrockstudios.apps.smile.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo",
+                "install -Dm644 data/icons/hicolor/scalable/apps/com.darkrockstudios.apps.smile.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps",
+                "install -Dm644 data/icons/hicolor/symbolic/apps/com.darkrockstudios.apps.smile-symbolic.svg -t ${FLATPAK_DEST}/share/icons/hicolor/symbolic/apps"
+            ],
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": ".",
+                    "skip": [
+                        "target",
+                        "build",
+                        ".git",
+                        ".flatpak-builder"
+                    ]
+                }
+            ]
+        }
+    ]
+}
