@@ -4,10 +4,13 @@
 # Run from the release tarball, or from a source checkout after
 # `cargo build --release -p smile-ui`.
 #
-#   ./install.sh [--shortcut[=ACCELERATOR]] [--no-extension]
+#   ./install.sh [--shortcut[=ACCELERATOR]] [--no-extension] [--install-deps | --no-deps]
 #
 #   --shortcut        bind a GNOME keyboard shortcut (default <Super>period)
 #   --no-extension    do not install the GNOME Shell paste extension
+#   --install-deps    install missing dependencies (wl-clipboard or xdotool, and
+#                     the emoji font) with sudo, without asking
+#   --no-deps         never offer to install dependencies
 
 set -euo pipefail
 
@@ -24,12 +27,15 @@ BIN=$BIN_DIR/smile
 
 shortcut=""
 install_extension=1
+deps=ask
 for arg in "$@"; do
     case $arg in
         --shortcut) shortcut='<Super>period' ;;
         --shortcut=*) shortcut=${arg#--shortcut=} ;;
         --no-extension) install_extension=0 ;;
-        -h | --help) sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --install-deps) deps=yes ;;
+        --no-deps) deps=no ;;
+        -h | --help) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg" >&2; exit 1 ;;
     esac
 done
@@ -53,6 +59,59 @@ gs_array_add() {
         new="${cur%]}, '$3']"
     fi
     gsettings set "$1" "$2" "$new"
+}
+
+# Offer to install the packages behind the given logical names
+# (wl-clipboard, xdotool, emoji-font) with the system package manager.
+install_missing() {
+    local pm="" candidate item pkg
+    local -a pkgs=() cmd=()
+    for candidate in apt-get dnf pacman zypper; do
+        if command -v "$candidate" >/dev/null; then pm=$candidate; break; fi
+    done
+    if [[ -z $pm ]]; then
+        echo "Missing: $*. Install them with your package manager." >&2
+        return
+    fi
+
+    for item in "$@"; do
+        case $item:$pm in
+            emoji-font:apt-get) pkg=fonts-noto-color-emoji ;;
+            emoji-font:dnf) pkg=google-noto-color-emoji-fonts ;;
+            emoji-font:pacman) pkg=noto-fonts-emoji ;;
+            emoji-font:zypper) pkg=noto-coloremoji-fonts ;;
+            *) pkg=$item ;;
+        esac
+        pkgs+=("$pkg")
+    done
+
+    [[ $EUID -eq 0 ]] || cmd+=(sudo)
+    case $pm in
+        apt-get) cmd+=(apt-get install -y) ;;
+        dnf) cmd+=(dnf install -y) ;;
+        pacman) cmd+=(pacman -S --needed --noconfirm) ;;
+        zypper) cmd+=(zypper install -y) ;;
+    esac
+    cmd+=("${pkgs[@]}")
+
+    echo
+    echo "Smile needs: ${pkgs[*]}"
+    case $deps in
+        no)
+            echo "Install them with: ${cmd[*]}" >&2
+            return
+            ;;
+        ask)
+            if [[ ! -t 0 ]]; then
+                echo "Install them with: ${cmd[*]}" >&2
+                return
+            fi
+            local answer
+            read -r -p "Run '${cmd[*]}' now? [y/N] " answer
+            [[ $answer == [yY]* ]] || return 0
+            ;;
+    esac
+    "${cmd[@]}" || echo "Warning: package installation failed; run it yourself: ${cmd[*]}" >&2
 }
 
 src_bin=""
@@ -107,14 +166,18 @@ echo
 echo "Installed to $BIN"
 [[ ":$PATH:" == *":$BIN_DIR:"* ]] || echo "Note: $BIN_DIR is not in your PATH."
 
+missing=()
 if [[ ${XDG_SESSION_TYPE:-} == wayland ]]; then
-    command -v wl-copy >/dev/null || echo "Warning: wl-copy not found. Install wl-clipboard." >&2
+    command -v wl-copy >/dev/null || missing+=(wl-clipboard)
 else
-    command -v xdotool >/dev/null || echo "Warning: xdotool not found; auto-paste needs it on X11." >&2
+    command -v xdotool >/dev/null || missing+=(xdotool)
 fi
 fonts=$(fc-list 2>/dev/null || true)
-grep -qi "Noto Color Emoji" <<<"$fonts" ||
-    echo "Warning: Noto Color Emoji font not found; emoji will not render in color." >&2
+grep -qi "Noto Color Emoji" <<<"$fonts" || missing+=(emoji-font)
+
+if [[ ${#missing[@]} -gt 0 ]]; then
+    install_missing "${missing[@]}"
+fi
 
 if [[ $install_extension -eq 1 ]]; then
     echo "Log out and back in to load the paste extension (required on Wayland)."

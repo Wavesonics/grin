@@ -23,7 +23,7 @@ cd smile-*-x86_64-linux
 
 This installs Smile to `~/.local/bin`, adds a launcher and icons, installs the GNOME Shell paste extension, and with `--shortcut` binds `Super+.` (use `--shortcut='<Super>e'` for another key). Log out and back in afterwards so GNOME loads the extension. `--no-extension` skips it. Remove everything with `~/.local/share/com.darkrockstudios.apps.smile/uninstall.sh`.
 
-Requirements: *Noto Color Emoji* and, on Wayland, `wl-clipboard`; on X11, `xdotool`.
+Requirements: *Noto Color Emoji* and, on Wayland, `wl-clipboard`; on X11, `xdotool`. The installer offers to install whichever are missing (`--install-deps` to accept without asking, `--no-deps` to skip the offer). It knows apt, dnf, pacman and zypper.
 
 ##  Usage
 
