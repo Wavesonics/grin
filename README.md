@@ -7,6 +7,10 @@ A simple emoji picker for GNOME, written in Rust with [iced](https://iced.rs).
 
 Grin is a Rust rewrite of [Smile](https://github.com/mijorus/smile) by mijorus, the original Python/GTK app. I was frustrated with the amount of time it took to launch because the original was written in Python, so Rust was a natural fit to speed things up.
 
+<p align="center">
+  <img width="320" alt="Grin emoji picker" src="docs/grin.png">
+</p>
+
 ##  Support the original author
 
 <a href="https://ko-fi.com/mijorus" align="center">
