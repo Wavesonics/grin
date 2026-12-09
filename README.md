@@ -5,7 +5,7 @@
 
 A simple emoji picker for GNOME, written in Rust with [iced](https://iced.rs).
 
-A Rust rewrite of [Smile](https://github.com/mijorus/smile) by mijorus, the original Python/GTK app.
+A Rust rewrite of [Smile](https://github.com/mijorus/smile) by mijorus, the original Python/GTK app. I was frustrated with the amount of time it took to launch because the original was written in Python, so Rust was a natural fit to speed things up.
 
 ##  Support the original author
 
