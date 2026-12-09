@@ -215,11 +215,17 @@ impl App {
 
     /// Copy `text`, paste it into the previously focused app, then quit.
     fn copy_and_paste(&self, text: String) -> Task<Message> {
-        if let Err(e) = system::copy_to_clipboard(&text) {
+        let copy = if system::is_wayland() {
+            iced::clipboard::write(text.clone())
+        } else if let Err(e) = system::copy_to_clipboard(&text) {
             eprintln!("Failed to copy to clipboard: {e}");
             return Task::none();
-        }
-        Task::perform(paste(self.dbus.clone(), text), |()| Message::Quit)
+        } else {
+            Task::none()
+        };
+        copy.chain(Task::perform(paste(self.dbus.clone(), text), |()| {
+            Message::Quit
+        }))
     }
 
     fn save_settings(&self) {

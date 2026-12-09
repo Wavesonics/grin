@@ -56,7 +56,7 @@ gsettings set org.gnome.mutter center-new-windows true
 
 ##  Building
 
-You will need a Rust toolchain (1.85 or newer). Emoji are drawn with the system *Noto Color Emoji* font, and on Wayland `wl-copy` (from `wl-clipboard`) is used for the clipboard.
+You will need a Rust toolchain (1.85 or newer). Emoji are drawn with the system *Noto Color Emoji* font; on X11, `xdotool` sends the paste keystroke.
 
 ```sh
 cargo run --release -p grin-ui

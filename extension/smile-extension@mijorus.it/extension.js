@@ -65,6 +65,9 @@ export default class GrinExtension extends Extension {
     }
 
     pasteEmoji(copiedText) {
+        // Ctrl+V reads CLIPBOARD; setting it here does not depend on the app
+        // still owning the selection.
+        this.clipboard.set_text(St.ClipboardType.CLIPBOARD, copiedText);
         this.clipboard.get_text(St.ClipboardType.PRIMARY, (__, text) => {
             if (text !== copiedText) {
                 this.clipboard.set_text(St.ClipboardType.PRIMARY, copiedText);

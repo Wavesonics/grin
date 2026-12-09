@@ -12,7 +12,7 @@ cargo fmt --all
 scripts/make-tarball.sh             # release tarball into dist/
 ```
 
-Requires the system *Noto Color Emoji* font at runtime and `wl-copy` on Wayland.
+Requires the system *Noto Color Emoji* font at runtime and `xdotool` on X11.
 
 ## Layout
 
@@ -22,6 +22,8 @@ Cargo workspace in `crates/`:
 - `grin-config`: `settings.json`, `usage_history.json`, `custom_tags.json` in the user config dir.
 - `grin-dbus`: bus name, signals, GNOME extension detection.
 - `grin-ui`: the `grin` binary. `main.rs` (state, update, keys), `view.rs`, `theme.rs`, `system.rs` (clipboard, paste keystroke).
+
+On Wayland the app sets the clipboard through iced's window clipboard, not `wl-copy`: GNOME has no data-control protocol, so `wl-copy` needs focus, shows a "wl-copy is ready" notification and blocks.
 
 `extension/smile-extension@mijorus.it/` is the GNOME Shell extension (JS, loaded by GNOME Shell, not built by cargo). It subscribes to the app's `CopiedEmoji` signal, sets the clipboard, and sends Ctrl+V; it also raises the Grin window above others, matching it by app ID and title `Grin` (the original `Smile` title and the `it.mijorus.smile` ID are still accepted). The extension keeps its `smile-extension@mijorus.it` UUID and the app ID and D-Bus names keep `smile` so installed copies keep working. GNOME Shell on Wayland only reloads extension code at login.
 

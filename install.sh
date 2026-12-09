@@ -8,8 +8,8 @@
 #
 #   --shortcut        bind a GNOME keyboard shortcut (default <Super>period)
 #   --no-extension    do not install the GNOME Shell paste extension
-#   --install-deps    install missing dependencies (wl-clipboard or xdotool, and
-#                     the emoji font) with sudo, without asking
+#   --install-deps    install missing dependencies (xdotool on X11, and the
+#                     emoji font) with sudo, without asking
 #   --no-deps         never offer to install dependencies
 
 set -euo pipefail
@@ -62,7 +62,7 @@ gs_array_add() {
 }
 
 # Offer to install the packages behind the given logical names
-# (wl-clipboard, xdotool, emoji-font) with the system package manager.
+# (xdotool, emoji-font) with the system package manager.
 install_missing() {
     local pm="" candidate item pkg
     local -a pkgs=() cmd=()
@@ -139,6 +139,8 @@ gtk-update-icon-cache -q "$DATA_HOME/icons/hicolor" 2>/dev/null || true
 
 if [[ $install_extension -eq 1 ]]; then
     ext_dest=$DATA_HOME/gnome-shell/extensions/$EXT_UUID
+    ext_upgrade=0
+    [[ -d $ext_dest ]] && ext_upgrade=1
     rm -rf "$ext_dest"
     mkdir -p "$(dirname "$ext_dest")"
     cp -r "$SRC/extension/$EXT_UUID" "$ext_dest"
@@ -167,9 +169,7 @@ echo "Installed to $BIN"
 [[ ":$PATH:" == *":$BIN_DIR:"* ]] || echo "Note: $BIN_DIR is not in your PATH."
 
 missing=()
-if [[ ${XDG_SESSION_TYPE:-} == wayland ]]; then
-    command -v wl-copy >/dev/null || missing+=(wl-clipboard)
-else
+if [[ ${XDG_SESSION_TYPE:-} != wayland ]]; then
     command -v xdotool >/dev/null || missing+=(xdotool)
 fi
 fonts=$(fc-list 2>/dev/null || true)
@@ -180,6 +180,10 @@ if [[ ${#missing[@]} -gt 0 ]]; then
 fi
 
 if [[ $install_extension -eq 1 ]]; then
-    echo "Log out and back in to load the paste extension (required on Wayland)."
+    if [[ $ext_upgrade -eq 1 ]]; then
+        echo "The updated paste extension loads at your next login; the current one keeps working until then."
+    else
+        echo "Log out and back in to load the paste extension (required on Wayland)."
+    fi
 fi
 echo "To remove Grin: $DATA_HOME/$APP_ID/uninstall.sh"
