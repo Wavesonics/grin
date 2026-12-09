@@ -2,25 +2,25 @@
 
 set -e
 
-echo 'Installing Smile autopaste service...'
+echo 'Installing Grin autopaste service...'
 
 SYSTEMD_USER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 DATA_DIR="$DATA_HOME/com.darkrockstudios.apps.smile"
-AUTOPASTE_SCRIPT_LOCATION="$DATA_DIR/smile-autopaste.sh"
-SERVICE_NAME="smile-autopaste.service"
+AUTOPASTE_SCRIPT_LOCATION="$DATA_DIR/grin-autopaste.sh"
+SERVICE_NAME="grin-autopaste.service"
 
 # Create the directory if it doesn't exist
 mkdir -p $DATA_DIR
 
-# Create the smile-autopaste.sh script
+# Create the grin-autopaste.sh script
 cat > "$AUTOPASTE_SCRIPT_LOCATION" << 'EOF'
 #!/bin/bash
 
 set -e
 
 if pgrep -fx "/bin/bash $0" | grep -v "^$$\$" > /dev/null 2>&1; then
-    echo "smile-autopaste.sh is already running, exiting." >&2
+    echo "grin-autopaste.sh is already running, exiting." >&2
     exit 0
 fi
 
@@ -48,7 +48,7 @@ mkdir -p $SYSTEMD_USER_DIR
 # Create the systemd service file
 cat > "$SYSTEMD_USER_DIR/$SERVICE_NAME" << EOF
 [Unit]
-Description=Smile Autopaste Service for Smile
+Description=Grin Autopaste Service
 After=graphical-session.target
 
 [Service]

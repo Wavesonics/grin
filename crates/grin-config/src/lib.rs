@@ -1,8 +1,8 @@
 //! App settings, usage history, and custom tags stored as JSON files in the
 //! user's config directory. No UI dependencies.
 //!
-//! `usage_history.json` and `custom_tags.json` keep the layout used by earlier
-//! versions of Smile so existing user data carries over.
+//! `usage_history.json` and `custom_tags.json` keep the layout used by
+//! the original Smile so existing user data carries over.
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::collections::HashMap;

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Install Smile for the current user.
+# Install Grin for the current user.
 #
 # Run from the release tarball, or from a source checkout after
-# `cargo build --release -p smile-ui`.
+# `cargo build --release -p grin-ui`.
 #
 #   ./install.sh [--shortcut[=ACCELERATOR]] [--no-extension] [--install-deps | --no-deps]
 #
@@ -18,12 +18,12 @@ APP_ID=com.darkrockstudios.apps.smile
 # Must match the directory name under extension/.
 EXT_UUID=smile-extension@mijorus.it
 KEYS_SCHEMA=org.gnome.settings-daemon.plugins.media-keys
-KEY_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/smile/
+KEY_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/grin/
 
 SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 BIN_DIR=$HOME/.local/bin
-BIN=$BIN_DIR/smile
+BIN=$BIN_DIR/grin
 
 shortcut=""
 install_extension=1
@@ -95,7 +95,7 @@ install_missing() {
     cmd+=("${pkgs[@]}")
 
     echo
-    echo "Smile needs: ${pkgs[*]}"
+    echo "Grin needs: ${pkgs[*]}"
     case $deps in
         no)
             echo "Install them with: ${cmd[*]}" >&2
@@ -115,15 +115,15 @@ install_missing() {
 }
 
 src_bin=""
-for candidate in "$SRC/smile" "$SRC/target/release/smile"; do
+for candidate in "$SRC/grin" "$SRC/target/release/grin"; do
     if [[ -x $candidate ]]; then src_bin=$candidate; break; fi
 done
 if [[ -z $src_bin ]]; then
-    echo "Could not find the smile binary. Build it with: cargo build --release -p smile-ui" >&2
+    echo "Could not find the grin binary. Build it with: cargo build --release -p grin-ui" >&2
     exit 1
 fi
 
-echo "Installing Smile..."
+echo "Installing Grin..."
 install -Dm755 "$src_bin" "$BIN"
 
 sed "s|^Exec=.*|Exec=$BIN|" "$SRC/data/$APP_ID.desktop" |
@@ -152,11 +152,11 @@ fi
 if [[ -n $shortcut ]]; then
     if have_gsettings_schema $KEYS_SCHEMA; then
         key="$KEYS_SCHEMA.custom-keybinding:$KEY_PATH"
-        gsettings set "$key" name "'Smile emoji picker'"
+        gsettings set "$key" name "'Grin emoji picker'"
         gsettings set "$key" command "'$BIN'"
         gsettings set "$key" binding "'$shortcut'"
         gs_array_add $KEYS_SCHEMA custom-keybindings "$KEY_PATH"
-        echo "Shortcut $shortcut now launches Smile."
+        echo "Shortcut $shortcut now launches Grin."
     else
         echo "Not on GNOME: bind $BIN to a shortcut in your desktop settings."
     fi
@@ -182,4 +182,4 @@ fi
 if [[ $install_extension -eq 1 ]]; then
     echo "Log out and back in to load the paste extension (required on Wayland)."
 fi
-echo "To remove Smile: $DATA_HOME/$APP_ID/uninstall.sh"
+echo "To remove Grin: $DATA_HOME/$APP_ID/uninstall.sh"

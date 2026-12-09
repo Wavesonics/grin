@@ -1,17 +1,17 @@
 [package]
-name = "smile-ui"
+name = "grin-ui"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "smile"
+name = "grin"
 path = "src/main.rs"
 
 [dependencies]
 iced.workspace = true
 arboard.workspace = true
-smile-data = { path = "../smile-data" }
-smile-config = { path = "../smile-config" }
-smile-dbus = { path = "../smile-dbus" }
+grin-data = { path = "../grin-data" }
+grin-config = { path = "../grin-config" }
+grin-dbus = { path = "../grin-dbus" }

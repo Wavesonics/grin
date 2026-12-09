@@ -39,7 +39,7 @@ pub fn category(name: &str) -> Option<Handle> {
 
 #[cfg(test)]
 mod tests {
-    use smile_data::EmojiDatabase;
+    use grin_data::EmojiDatabase;
 
     #[test]
     fn every_category_has_an_icon() {

@@ -1187,6 +1187,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "grin-config"
+version = "2.12.3"
+dependencies = [
+ "dirs",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "grin-data"
+version = "2.12.3"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "grin-dbus"
+version = "2.12.3"
+dependencies = [
+ "zbus",
+]
+
+[[package]]
+name = "grin-ui"
+version = "2.12.3"
+dependencies = [
+ "arboard",
+ "grin-config",
+ "grin-data",
+ "grin-dbus",
+ "iced",
+]
+
+[[package]]
 name = "guillotiere"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2904,42 +2940,6 @@ name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
-
-[[package]]
-name = "smile-config"
-version = "2.12.3"
-dependencies = [
- "dirs",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "smile-data"
-version = "2.12.3"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "smile-dbus"
-version = "2.12.3"
-dependencies = [
- "zbus",
-]
-
-[[package]]
-name = "smile-ui"
-version = "2.12.3"
-dependencies = [
- "arboard",
- "iced",
- "smile-config",
- "smile-data",
- "smile-dbus",
-]
 
 [[package]]
 name = "smithay-client-toolkit"

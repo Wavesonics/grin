@@ -1,11 +1,11 @@
 # AGENTS.md
 
-Smile: GNOME emoji picker (Rust, iced), distributed as a GitHub release tarball with an install script. App ID: `com.darkrockstudios.apps.smile`.
+Grin: GNOME emoji picker (Rust, iced), distributed as a GitHub release tarball with an install script. App ID: `com.darkrockstudios.apps.smile`.
 
 ## Build & Run
 
 ```sh
-cargo run --release -p smile-ui     # run
+cargo run --release -p grin-ui     # run
 cargo test --workspace
 cargo clippy --workspace --all-targets
 cargo fmt --all
@@ -18,12 +18,12 @@ Requires the system *Noto Color Emoji* font at runtime and `wl-copy` on Wayland.
 
 Cargo workspace in `crates/`:
 
-- `smile-data`: emoji dataset (`data/emojis.json`, compiled in with `include_str!`) and tag search.
-- `smile-config`: `settings.json`, `usage_history.json`, `custom_tags.json` in the user config dir.
-- `smile-dbus`: bus name, signals, GNOME extension detection.
-- `smile-ui`: the `smile` binary. `main.rs` (state, update, keys), `view.rs`, `theme.rs`, `system.rs` (clipboard, paste keystroke).
+- `grin-data`: emoji dataset (`data/emojis.json`, compiled in with `include_str!`) and tag search.
+- `grin-config`: `settings.json`, `usage_history.json`, `custom_tags.json` in the user config dir.
+- `grin-dbus`: bus name, signals, GNOME extension detection.
+- `grin-ui`: the `grin` binary. `main.rs` (state, update, keys), `view.rs`, `theme.rs`, `system.rs` (clipboard, paste keystroke).
 
-`extension/smile-extension@mijorus.it/` is the GNOME Shell extension (JS, loaded by GNOME Shell, not built by cargo). It subscribes to the app's `CopiedEmoji` signal, sets the clipboard, and sends Ctrl+V; it also raises the Smile window above others, matching it by app ID and title `Smile`. It still listens for the legacy `it.mijorus.smile` ID too. GNOME Shell on Wayland only reloads extension code at login.
+`extension/smile-extension@mijorus.it/` is the GNOME Shell extension (JS, loaded by GNOME Shell, not built by cargo). It subscribes to the app's `CopiedEmoji` signal, sets the clipboard, and sends Ctrl+V; it also raises the Grin window above others, matching it by app ID and title `Grin` (the original `Smile` title and the `it.mijorus.smile` ID are still accepted). The extension keeps its `smile-extension@mijorus.it` UUID and the app ID and D-Bus names keep `smile` so installed copies keep working. GNOME Shell on Wayland only reloads extension code at login.
 
 `data/` holds the desktop file, metainfo, and icons installed by `install.sh` and the Flatpak manifest. `extras/` has optional Wayland auto-paste helper scripts.
 
@@ -32,13 +32,13 @@ Cargo workspace in `crates/`:
 - The app ID is also the window `app_id` and the D-Bus name. The D-Bus name, object path `/com/darkrockstudios/apps/smile/actions`, interface, and the `CopiedEmoji` / `CopiedEmojiBroadcast` signals are a contract with the GNOME extension and `extras/` scripts. Do not rename them.
 - `usage_history.json` and `custom_tags.json` keep the layout written by the old Python app; do not change their shape.
 - Releases: push a semver tag (`1.2.3` or `v1.2.3`, optional `-rc.1` suffix) on a commit that is on `main`. `.github/workflows/release.yml` checks the tag is semver, is on `main`, and matches `version` in `[workspace.package]` in the root `Cargo.toml`, then runs the tests and publishes `scripts/make-tarball.sh`'s tarball as a GitHub release. Bump `Cargo.toml` (and the `data/com.darkrockstudios.apps.smile.metainfo.xml` releases) before tagging.
-- `install.sh` / `uninstall.sh` ship in the tarball and also work from a source checkout. They hard-code the extension UUID; keep it in sync with `extension/` and `smile-dbus`'s `GNOME_EXTENSION_UUID`.
+- `install.sh` / `uninstall.sh` ship in the tarball and also work from a source checkout. They hard-code the extension UUID; keep it in sync with `extension/` and `grin-dbus`'s `GNOME_EXTENSION_UUID`.
 - The Flatpak manifest is for local builds only (it builds with `--share=network`) and is not part of the release. It is untested.
-- `crates/smile-data/data/` was generated from OpenMoji and Emojibase by scripts that no longer exist; edit them directly.
+- `crates/grin-data/data/` was generated from OpenMoji and Emojibase by scripts that no longer exist; edit them directly.
 
 ## Known gaps
 
-- `crates/smile-data/data/locales/*.json` (localized tags) is not loaded by anything; `SearchOpts` supports it.
-- `custom_tags.json` and `usage_history.json` can be read and written by `smile-config`, but the UI never loads custom tags or records usage, so the Recents category is always empty.
+- `crates/grin-data/data/locales/*.json` (localized tags) is not loaded by anything; `SearchOpts` supports it.
+- `custom_tags.json` and `usage_history.json` can be read and written by `grin-config`, but the UI never loads custom tags or records usage, so the Recents category is always empty.
 - The settings screen saves to `settings.json`, but nothing reads those values yet, so the toggles and skin tone have no effect.
 - Keyboard focus on emoji does not exist, so `focused_emoji`, `Enter`, `Shift+Enter` and the multi-select buffer are only reachable if a copy fails.

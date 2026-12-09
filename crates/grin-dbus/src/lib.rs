@@ -1,4 +1,4 @@
-//! D-Bus integration with the Smile GNOME Shell extension. No UI dependencies.
+//! D-Bus integration with the GNOME Shell extension. No UI dependencies.
 //!
 //! The bus name, object path, interface, and signal names are the contract with
 //! the extension and must not change.
@@ -12,17 +12,17 @@ pub const APP_ID: &str = "com.darkrockstudios.apps.smile";
 pub const DBUS_SERVICE_NAME: &str = APP_ID;
 pub const DBUS_SERVICE_PATH: &str = "/com/darkrockstudios/apps/smile/actions";
 
-/// UUID of the Smile GNOME Shell extension that performs the paste.
+/// UUID of the GNOME Shell extension that performs the paste.
 pub const GNOME_EXTENSION_UUID: &str = "smile-extension@mijorus.it";
 
 type Result<T> = zbus::Result<T>;
 
 /// Exports the signal definitions on the bus. Signals are emitted by
 /// [`Session::notify_copied`].
-struct SmileInterface;
+struct GrinInterface;
 
 #[interface(name = "com.darkrockstudios.apps.smile")]
-impl SmileInterface {
+impl GrinInterface {
     #[zbus(signal)]
     async fn copied_emoji(emitter: &SignalEmitter<'_>, msg: &str) -> Result<()>;
 
@@ -39,15 +39,15 @@ pub struct Session {
 
 impl Session {
     /// Connect to the session bus, owning [`DBUS_SERVICE_NAME`] and exporting
-    /// the Smile interface so the extension sees signals from the well-known
+    /// the Grin interface so the extension sees signals from the well-known
     /// name.
     ///
-    /// If the name is already taken (another Smile instance), falls back to a
+    /// If the name is already taken (another Grin instance), falls back to a
     /// plain session connection, which can still emit signals.
     pub async fn open() -> Result<Self> {
         let owned = connection::Builder::session()?
             .name(DBUS_SERVICE_NAME)?
-            .serve_at(DBUS_SERVICE_PATH, SmileInterface)?
+            .serve_at(DBUS_SERVICE_PATH, GrinInterface)?
             .build()
             .await;
 
@@ -86,7 +86,7 @@ impl Session {
     }
 }
 
-/// Whether the Smile GNOME Shell extension is installed.
+/// Whether the GNOME Shell extension is installed.
 ///
 /// `false` when GNOME Shell's extension API is unreachable (non-GNOME desktop,
 /// or a sandbox that does not allow it).

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop">
     <id>com.darkrockstudios.apps.smile</id>
-    <name>Smile</name>
+    <name>Grin</name>
     <summary>An emoji picker</summary>
     <launchable type="desktop-id">com.darkrockstudios.apps.smile.desktop</launchable>
     <url type="donation">https://ko-fi.com/mijorus</url>
-    <url type="homepage">https://smile.mijorus.it</url>
-    <url type="bugtracker">https://github.com/mijorus/smile/issues</url>
-    <url type="vcs-browser">https://github.com/mijorus/smile</url>
+    <url type="homepage">https://github.com/Wavesonics/grin</url>
+    <url type="bugtracker">https://github.com/Wavesonics/grin/issues</url>
+    <url type="vcs-browser">https://github.com/Wavesonics/grin</url>
     <metadata_license>CC0-1.0</metadata_license>
     <project_license>GPL-3.0-or-later</project_license>
     <developer_name>Lorenzo Paderi</developer_name>
@@ -16,7 +16,7 @@
       <color type="primary" scheme_preference="dark">#28210a</color>
     </branding>
     <description>
-        <p>Smile is a simple emoji picker for linux with custom tags support</p>
+        <p>Grin is a simple emoji picker for linux with custom tags support</p>
     </description>
     <releases>
          <release type="stable" version="2.12.2" date="2026-04-08T00:00:00Z">

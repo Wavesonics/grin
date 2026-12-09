@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove Smile and its GNOME Shell extension for the current user.
+# Remove Grin and its GNOME Shell extension for the current user.
 # Settings and history in ~/.config are left alone.
 
 set -euo pipefail
@@ -7,7 +7,7 @@ set -euo pipefail
 APP_ID=com.darkrockstudios.apps.smile
 EXT_UUID=smile-extension@mijorus.it
 KEYS_SCHEMA=org.gnome.settings-daemon.plugins.media-keys
-KEY_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/smile/
+KEY_PATH=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/grin/
 
 DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -29,7 +29,7 @@ gs_array_remove() {
     gsettings set "$1" "$2" "$new"
 }
 
-rm -f "$HOME/.local/bin/smile" \
+rm -f "$HOME/.local/bin/grin" \
     "$DATA_HOME/applications/$APP_ID.desktop" \
     "$DATA_HOME/icons/hicolor/scalable/apps/$APP_ID.svg" \
     "$DATA_HOME/icons/hicolor/symbolic/apps/$APP_ID-symbolic.svg"
@@ -49,4 +49,4 @@ gtk-update-icon-cache -q "$DATA_HOME/icons/hicolor" 2>/dev/null || true
 
 # Last, since this script may be running from this directory.
 rm -rf "$DATA_HOME/$APP_ID"
-echo "Smile removed. Log out and back in to unload the extension."
+echo "Grin removed. Log out and back in to unload the extension."

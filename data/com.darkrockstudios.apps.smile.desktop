@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Smile
-Exec=smile
+Name=Grin
+Exec=grin
 Icon=com.darkrockstudios.apps.smile
 Terminal=false
 Type=Application

@@ -1,19 +1,19 @@
-//! Smile emoji picker.
+//! Grin emoji picker.
 
 mod icons;
 mod system;
 mod theme;
 mod view;
 
+use grin_config::{AppSettings, ConfigManager};
+use grin_data::{EmojiDatabase, SearchOpts};
+use grin_dbus::{APP_ID, Session};
 use iced::keyboard::{self, Key, Modifiers, key::Named};
 use iced::{Subscription, Task, Theme};
-use smile_config::{AppSettings, ConfigManager};
-use smile_data::{EmojiDatabase, SearchOpts};
-use smile_dbus::{APP_ID, Session};
 
 fn main() -> iced::Result {
     iced::application(App::boot, App::update, App::view)
-        .title("Smile")
+        .title("Grin")
         .theme(|_: &App| Theme::Dark)
         .style(|_: &App, _: &Theme| iced::theme::Style {
             background_color: iced::Color::TRANSPARENT,

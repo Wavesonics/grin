@@ -5,8 +5,8 @@ set -e
 SYSTEMD_USER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 DATA_DIR="$DATA_HOME/com.darkrockstudios.apps.smile"
-AUTOPASTE_SCRIPT_LOCATION="$DATA_DIR/smile-autopaste.sh"
-SERVICE_NAME="smile-autopaste.service"
+AUTOPASTE_SCRIPT_LOCATION="$DATA_DIR/grin-autopaste.sh"
+SERVICE_NAME="grin-autopaste.service"
 
 echo 'Removing systemd service...'
 systemctl --user stop $SERVICE_NAME

@@ -31,7 +31,10 @@ const APP_IDS = [
     'it.mijorus.smile',
 ];
 
-export default class SmileExtension extends Extension {
+// Window titles of Grin and of the original Smile.
+const WINDOW_TITLES = ['Grin', 'Smile'];
+
+export default class GrinExtension extends Extension {
     constructor(metadata) {
         // console.log('extension initialized');
         super(metadata);
@@ -82,15 +85,15 @@ export default class SmileExtension extends Extension {
         });
     }
 
-    isSmileWindow(window) {
+    isGrinWindow(window) {
         // GTK apps report a GTK application id; other toolkits only set the
         // Wayland app_id / WM_CLASS.
         const ids = [window.get_gtk_application_id(), window.get_wm_class()];
-        return window.get_title() === 'Smile' && ids.some(id => APP_IDS.includes(id));
+        return WINDOW_TITLES.includes(window.get_title()) && ids.some(id => APP_IDS.includes(id));
     }
 
     onNewWindowCreated(window) {
-        if (this.isSmileWindow(window)) {
+        if (this.isGrinWindow(window)) {
             // Mutter 49+ replaced raise_and_make_recent() with a per-workspace variant.
             if (window.raise_and_make_recent_on_workspace)
                 window.raise_and_make_recent_on_workspace(global.workspace_manager.get_active_workspace());
