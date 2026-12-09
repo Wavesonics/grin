@@ -19,17 +19,22 @@ Grin is a Rust rewrite of [Smile](https://github.com/mijorus/smile) by mijorus, 
 
 ##  Install
 
-Download `grin-<version>-x86_64-linux.tar.gz` from the [releases page](../../releases), then:
+Download and install the latest release (3.0.0), x86_64 only:
 
 ```sh
-tar xzf grin-*-x86_64-linux.tar.gz
-cd grin-*-x86_64-linux
+curl -LO https://github.com/Wavesonics/grin/releases/download/3.0.0/grin-3.0.0-x86_64-linux.tar.gz
+tar xzf grin-3.0.0-x86_64-linux.tar.gz
+cd grin-3.0.0-x86_64-linux
 ./install.sh --shortcut
 ```
 
-This installs Smile to `~/.local/bin`, adds a launcher and icons, installs the GNOME Shell paste extension, and with `--shortcut` binds `Super+.` (use `--shortcut='<Super>e'` for another key). Log out and back in afterwards so GNOME loads the extension. `--no-extension` skips it. Remove everything with `~/.local/share/com.darkrockstudios.apps.smile/uninstall.sh`.
+Other versions are on the [releases page](https://github.com/Wavesonics/grin/releases).
 
-Requirements: *Noto Color Emoji* and, on Wayland, `wl-clipboard`; on X11, `xdotool`. The installer offers to install whichever are missing (`--install-deps` to accept without asking, `--no-deps` to skip the offer). It knows apt, dnf, pacman and zypper.
+This installs Grin to `~/.local/bin`, adds a launcher and icons, installs the GNOME Shell paste extension, and with `--shortcut` binds `Super+.` (use `--shortcut='<Super>e'` for another key). `--no-extension` skips the extension. Remove everything with `~/.local/share/com.darkrockstudios.apps.smile/uninstall.sh`.
+
+On a first install, log out and back in so GNOME loads the extension. To upgrade, run the new version's `install.sh` the same way; no logout is needed, and the updated extension loads at your next login.
+
+Requirements: *Noto Color Emoji*, and on X11, `xdotool`. The installer offers to install whichever are missing (`--install-deps` to accept without asking, `--no-deps` to skip the offer). It knows apt, dnf, pacman and zypper.
 
 ##  Usage
 
