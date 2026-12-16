@@ -6,6 +6,7 @@ use iced::widget::{
 use iced::{Element, Font, Length, Padding};
 
 const EMOJI_FONT: Font = Font::with_name("Noto Color Emoji");
+pub(crate) const SEARCH_INPUT_ID: &str = "search";
 const EMOJI_COLUMNS: usize = 5;
 const EMOJI_BUTTON_HEIGHT: f32 = 34.0;
 const MAX_VISIBLE_EMOJIS: usize = 500;
@@ -90,6 +91,7 @@ impl App {
             row![
                 icon(icons::search(), 14.0),
                 text_input("Search emojis...", &self.search_query)
+                    .id(SEARCH_INPUT_ID)
                     .on_input(Message::SearchChanged)
                     .padding(0)
                     .size(14)

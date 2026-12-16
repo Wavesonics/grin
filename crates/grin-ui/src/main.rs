@@ -72,6 +72,10 @@ enum Message {
     Quit,
 }
 
+fn focus_search() -> Task<Message> {
+    iced::widget::operation::focus(view::SEARCH_INPUT_ID)
+}
+
 impl App {
     fn boot() -> (Self, Task<Message>) {
         let db = EmojiDatabase::embedded().expect("embedded emoji database is valid");
@@ -106,7 +110,7 @@ impl App {
             )
         });
 
-        (app, open_dbus)
+        (app, Task::batch([open_dbus, focus_search()]))
     }
 
     fn subscription(&self) -> Subscription<Message> {
@@ -131,7 +135,10 @@ impl App {
             Message::SelectionBufferCleared => self.selection_buffer.clear(),
             Message::CopySelectionBuffer => return self.copy_selection_buffer(),
             Message::ShowSettings => self.show_settings = true,
-            Message::HideSettings => self.show_settings = false,
+            Message::HideSettings => {
+                self.show_settings = false;
+                return focus_search();
+            }
             Message::SettingToggled(setting) => {
                 let value = match setting {
                     Setting::AutoPaste => &mut self.settings.auto_paste,
