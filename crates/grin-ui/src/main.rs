@@ -179,14 +179,20 @@ impl App {
                 }
             }
             Key::Named(Named::Enter) => {
-                let focused = self
-                    .focused_emoji
-                    .as_deref()
-                    .and_then(|h| self.db.get_emoji(h))
-                    .map(|e| e.emoji.clone());
-                return match focused {
+                let target = if self.search_query.is_empty() {
+                    self.focused_emoji
+                        .as_deref()
+                        .and_then(|h| self.db.get_emoji(h))
+                } else {
+                    self.db
+                        .search(&self.search_query, &self.search_opts)
+                        .into_iter()
+                        .next()
+                };
+                return match target.map(|e| e.emoji.clone()) {
                     Some(emoji) => self.copy_and_paste(emoji),
-                    None => iced::exit(),
+                    None if self.search_query.is_empty() => iced::exit(),
+                    None => Task::none(),
                 };
             }
             Key::Named(Named::Backspace) if modifiers.shift() => {
