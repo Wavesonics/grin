@@ -19,12 +19,12 @@ Grin is a Rust rewrite of [Smile](https://github.com/mijorus/smile) by mijorus, 
 
 ##  Install
 
-Download and install the latest release (3.0.0), x86_64 only:
+Download and install the latest release (3.1.0), x86_64 only:
 
 ```sh
-curl -LO https://github.com/Wavesonics/grin/releases/download/3.0.0/grin-3.0.0-x86_64-linux.tar.gz
-tar xzf grin-3.0.0-x86_64-linux.tar.gz
-cd grin-3.0.0-x86_64-linux
+curl -LO https://github.com/Wavesonics/grin/releases/download/3.1.0/grin-3.1.0-x86_64-linux.tar.gz
+tar xzf grin-3.1.0-x86_64-linux.tar.gz
+cd grin-3.1.0-x86_64-linux
 ./install.sh --shortcut
 ```
 
