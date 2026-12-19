@@ -9,6 +9,7 @@ use grin_config::{AppSettings, ConfigManager};
 use grin_data::{EmojiDatabase, SearchOpts};
 use grin_dbus::{APP_ID, Session};
 use iced::keyboard::{self, Key, Modifiers, key::Named};
+use iced::widget::scrollable::{AbsoluteOffset, Viewport};
 use iced::{Subscription, Task, Theme};
 
 fn main() -> iced::Result {
@@ -40,7 +41,9 @@ struct App {
     selected_category: String,
     selection_buffer: Vec<String>,
     search_opts: SearchOpts,
-    focused_emoji: Option<String>,
+    /// Index into `visible_emojis()` of the keyboard selection.
+    selected: usize,
+    grid_viewport: Option<Viewport>,
     dbus: Option<Session>,
     settings: AppSettings,
     config: ConfigManager,
@@ -68,8 +71,26 @@ enum Message {
     SettingToggled(Setting),
     SkinToneChanged(String),
     DbusReady(Option<Session>),
+    GridScrolled(Viewport),
     DragWindow,
     Quit,
+}
+
+/// Arrow keys are taken even when the search field captured them, so the
+/// grid selection moves while typing.
+fn key_pressed(
+    event: iced::Event,
+    status: iced::event::Status,
+    _: iced::window::Id,
+) -> Option<Message> {
+    let iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
+        return None;
+    };
+    let arrow = matches!(
+        key,
+        Key::Named(Named::ArrowUp | Named::ArrowDown | Named::ArrowLeft | Named::ArrowRight)
+    );
+    (arrow || status == iced::event::Status::Ignored).then_some(Message::KeyPressed(key, modifiers))
 }
 
 fn focus_search() -> Task<Message> {
@@ -95,7 +116,8 @@ impl App {
             selected_category: "smileys-emotion".to_string(),
             selection_buffer: Vec::new(),
             search_opts: SearchOpts::default(),
-            focused_emoji: None,
+            selected: 0,
+            grid_viewport: None,
             dbus: None,
             settings,
             config,
@@ -114,20 +136,20 @@ impl App {
     }
 
     fn subscription(&self) -> Subscription<Message> {
-        keyboard::listen().filter_map(|event| match event {
-            keyboard::Event::KeyPressed { key, modifiers, .. } => {
-                Some(Message::KeyPressed(key, modifiers))
-            }
-            _ => None,
-        })
+        iced::event::listen_with(key_pressed)
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::SearchChanged(query) => self.search_query = query,
-            Message::CategorySelected(category) => self.selected_category = category,
+            Message::SearchChanged(query) => {
+                self.search_query = query;
+                return self.reset_selection();
+            }
+            Message::CategorySelected(category) => {
+                self.selected_category = category;
+                return self.reset_selection();
+            }
             Message::EmojiClicked(hexcode) => {
-                self.focused_emoji = Some(hexcode.clone());
                 if let Some(emoji) = self.db.get_emoji(&hexcode) {
                     return self.copy_and_paste(emoji.emoji.clone());
                 }
@@ -154,6 +176,7 @@ impl App {
                 self.save_settings();
             }
             Message::DbusReady(session) => self.dbus = session,
+            Message::GridScrolled(viewport) => self.grid_viewport = Some(viewport),
             Message::KeyPressed(key, modifiers) => return self.handle_key(key, modifiers),
             Message::DragWindow => {
                 return iced::window::latest().and_then(iced::window::drag);
@@ -170,26 +193,12 @@ impl App {
             Key::Named(Named::Escape) => return iced::exit(),
             Key::Named(Named::Enter) if command => return self.copy_selection_buffer(),
             Key::Named(Named::Enter) if modifiers.shift() => {
-                if let Some(emoji) = self
-                    .focused_emoji
-                    .as_deref()
-                    .and_then(|h| self.db.get_emoji(h))
-                {
-                    self.selection_buffer.push(emoji.emoji.clone());
+                if let Some(emoji) = self.selected_emoji() {
+                    self.selection_buffer.push(emoji);
                 }
             }
             Key::Named(Named::Enter) => {
-                let target = if self.search_query.is_empty() {
-                    self.focused_emoji
-                        .as_deref()
-                        .and_then(|h| self.db.get_emoji(h))
-                } else {
-                    self.db
-                        .search(&self.search_query, &self.search_opts)
-                        .into_iter()
-                        .next()
-                };
-                return match target.map(|e| e.emoji.clone()) {
+                return match self.selected_emoji() {
                     Some(emoji) => self.copy_and_paste(emoji),
                     None if self.search_query.is_empty() => iced::exit(),
                     None => Task::none(),
@@ -198,16 +207,79 @@ impl App {
             Key::Named(Named::Backspace) if modifiers.shift() => {
                 self.selection_buffer.pop();
             }
-            Key::Named(Named::Backspace) if command => self.search_query.clear(),
-            Key::Named(Named::ArrowLeft) if modifiers.alt() => self.step_category(-1),
-            Key::Named(Named::ArrowRight) if modifiers.alt() => self.step_category(1),
+            Key::Named(Named::Backspace) if command => {
+                self.search_query.clear();
+                return self.reset_selection();
+            }
+            Key::Named(Named::ArrowLeft) if modifiers.alt() => return self.step_category(-1),
+            Key::Named(Named::ArrowRight) if modifiers.alt() => return self.step_category(1),
+            Key::Named(Named::ArrowLeft) => return self.move_selection(-1),
+            Key::Named(Named::ArrowRight) => return self.move_selection(1),
+            Key::Named(Named::ArrowUp) => {
+                return self.move_selection(-(view::EMOJI_COLUMNS as isize));
+            }
+            Key::Named(Named::ArrowDown) => {
+                return self.move_selection(view::EMOJI_COLUMNS as isize);
+            }
             Key::Character("q") if command => return iced::exit(),
             _ => {}
         }
         Task::none()
     }
 
-    fn step_category(&mut self, delta: isize) {
+    fn selected_emoji(&self) -> Option<String> {
+        self.visible_emojis()
+            .get(self.selected)
+            .map(|e| e.emoji.clone())
+    }
+
+    fn reset_selection(&mut self) -> Task<Message> {
+        self.selected = 0;
+        iced::widget::operation::scroll_to(
+            view::GRID_ID,
+            AbsoluteOffset {
+                x: None,
+                y: Some(0.0),
+            },
+        )
+    }
+
+    /// Move the selection by `delta` cells, stopping at either end, and
+    /// scroll its row into view.
+    fn move_selection(&mut self, delta: isize) -> Task<Message> {
+        let count = self.visible_emojis().len();
+        let Some(target) = self.selected.checked_add_signed(delta) else {
+            return Task::none();
+        };
+        if target >= count {
+            return Task::none();
+        }
+        self.selected = target;
+
+        let Some(viewport) = self.grid_viewport else {
+            return Task::none();
+        };
+        let row_top = (target / view::EMOJI_COLUMNS) as f32 * view::GRID_ROW_PITCH;
+        let row_bottom = row_top + view::EMOJI_BUTTON_HEIGHT;
+        let offset = viewport.absolute_offset().y;
+        let height = viewport.bounds().height;
+        let y = if row_top < offset {
+            row_top
+        } else if row_bottom > offset + height {
+            row_bottom - height
+        } else {
+            return Task::none();
+        };
+        iced::widget::operation::scroll_to(
+            view::GRID_ID,
+            AbsoluteOffset {
+                x: None,
+                y: Some(y),
+            },
+        )
+    }
+
+    fn step_category(&mut self, delta: isize) -> Task<Message> {
         let categories = self.db.categories();
         let target = categories
             .iter()
@@ -216,7 +288,9 @@ impl App {
             .and_then(|i| categories.get(i));
         if let Some(category) = target {
             self.selected_category = category.id.clone();
+            return self.reset_selection();
         }
+        Task::none()
     }
 
     fn copy_selection_buffer(&mut self) -> Task<Message> {

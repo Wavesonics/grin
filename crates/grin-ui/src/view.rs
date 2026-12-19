@@ -1,4 +1,5 @@
 use crate::{App, Message, Setting, icons, theme};
+use grin_data::Emoji;
 use iced::widget::text::Shaping;
 use iced::widget::{
     button, center, column, container, grid, mouse_area, row, scrollable, svg, text, text_input,
@@ -7,8 +8,11 @@ use iced::{Element, Font, Length, Padding};
 
 const EMOJI_FONT: Font = Font::with_name("Noto Color Emoji");
 pub(crate) const SEARCH_INPUT_ID: &str = "search";
-const EMOJI_COLUMNS: usize = 5;
-const EMOJI_BUTTON_HEIGHT: f32 = 34.0;
+pub(crate) const GRID_ID: &str = "grid";
+pub(crate) const EMOJI_COLUMNS: usize = 5;
+pub(crate) const EMOJI_BUTTON_HEIGHT: f32 = 34.0;
+const GRID_SPACING: f32 = 6.0;
+pub(crate) const GRID_ROW_PITCH: f32 = EMOJI_BUTTON_HEIGHT + GRID_SPACING;
 const MAX_VISIBLE_EMOJIS: usize = 500;
 
 const SKIN_TONES: [(&str, &str); 6] = [
@@ -135,23 +139,33 @@ impl App {
         .into()
     }
 
-    fn view_emoji_grid(&self) -> Element<'_, Message> {
-        let emojis = if self.search_query.is_empty() {
+    /// The emojis in the grid: search results, or the selected category.
+    pub(crate) fn visible_emojis(&self) -> Vec<&Emoji> {
+        let mut emojis = if self.search_query.is_empty() {
             self.db.get_category(&self.selected_category)
         } else {
             self.db.search(&self.search_query, &self.search_opts)
         };
+        emojis.truncate(MAX_VISIBLE_EMOJIS);
+        emojis
+    }
 
-        let cells: Vec<Element<'_, Message>> = emojis
+    fn view_emoji_grid(&self) -> Element<'_, Message> {
+        let cells: Vec<Element<'_, Message>> = self
+            .visible_emojis()
             .into_iter()
-            .take(MAX_VISIBLE_EMOJIS)
-            .map(|emoji| {
+            .enumerate()
+            .map(|(i, emoji)| {
                 button(center(emoji_text(&emoji.emoji, 22)))
                     .on_press(Message::EmojiClicked(emoji.hexcode.clone()))
                     .padding(0)
                     .width(Length::Fill)
                     .height(EMOJI_BUTTON_HEIGHT)
-                    .style(theme::emoji_button)
+                    .style(if i == self.selected {
+                        theme::emoji_button_selected
+                    } else {
+                        theme::emoji_button
+                    })
                     .into()
             })
             .collect();
@@ -159,9 +173,11 @@ impl App {
         scrollable(
             grid(cells)
                 .columns(EMOJI_COLUMNS)
-                .spacing(6)
+                .spacing(GRID_SPACING)
                 .height(Length::Shrink),
         )
+        .id(GRID_ID)
+        .on_scroll(Message::GridScrolled)
         .height(Length::Fill)
         .direction(scrollable::Direction::Vertical(
             scrollable::Scrollbar::new()

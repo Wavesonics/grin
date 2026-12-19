@@ -102,6 +102,14 @@ pub fn emoji_button(_: &Theme, status: button::Status) -> button::Style {
     )
 }
 
+/// The keyboard-selected emoji.
+pub fn emoji_button_selected(theme: &Theme, status: button::Status) -> button::Style {
+    let mut style = emoji_button(theme, status);
+    style.border.color = ACCENT;
+    style.border.width = 2.0;
+    style
+}
+
 /// Round button for window actions.
 pub fn circle_button(_: &Theme, status: button::Status) -> button::Style {
     button_style(

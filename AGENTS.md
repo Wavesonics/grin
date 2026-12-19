@@ -43,4 +43,3 @@ On Wayland the app sets the clipboard through iced's window clipboard, not `wl-c
 - `crates/grin-data/data/locales/*.json` (localized tags) is not loaded by anything; `SearchOpts` supports it.
 - `custom_tags.json` and `usage_history.json` can be read and written by `grin-config`, but the UI never loads custom tags or records usage, so the Recents category is always empty.
 - The settings screen saves to `settings.json`, but nothing reads those values yet, so the toggles and skin tone have no effect.
-- Keyboard focus on emoji does not exist, so `focused_emoji`, `Enter`, `Shift+Enter` and the multi-select buffer are only reachable if a copy fails.
