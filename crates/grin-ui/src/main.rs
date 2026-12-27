@@ -3,9 +3,10 @@
 mod icons;
 mod system;
 mod theme;
+mod updater;
 mod view;
 
-use grin_config::{AppSettings, ConfigManager};
+use grin_config::{AppSettings, ConfigManager, Release, UpdateState};
 use grin_data::{EmojiDatabase, SearchOpts};
 use grin_dbus::{APP_ID, Session};
 use iced::keyboard::{self, Key, Modifiers, key::Named};
@@ -32,6 +33,7 @@ fn main() -> iced::Result {
             },
             ..Default::default()
         })
+        .exit_on_close_request(false)
         .run()
 }
 
@@ -48,6 +50,11 @@ struct App {
     settings: AppSettings,
     config: ConfigManager,
     show_settings: bool,
+    updates_supported: bool,
+    update_state: UpdateState,
+    update_status: updater::Status,
+    /// Set when the user quits during an install, with any text left to paste.
+    pending_quit: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -56,6 +63,7 @@ enum Setting {
     AutoPasteXdotool,
     LoadHiddenOnStartup,
     IconifyOnEsc,
+    CheckForUpdates,
 }
 
 #[derive(Debug, Clone)]
@@ -73,6 +81,16 @@ enum Message {
     DbusReady(Option<Session>),
     GridScrolled(Viewport),
     DragWindow,
+    CheckNow,
+    UpdateChecked {
+        manual: bool,
+        result: Result<Release, String>,
+    },
+    InstallUpdate,
+    UpdateInstalled(Result<(), String>),
+    SnoozeUpdate,
+    DismissUpdate,
+    OpenReleasePage(String),
     Quit,
 }
 
@@ -99,18 +117,36 @@ fn focus_search() -> Task<Message> {
 
 impl App {
     fn boot() -> (Self, Task<Message>) {
-        let db = EmojiDatabase::embedded().expect("embedded emoji database is valid");
-
         let config = ConfigManager::new().unwrap_or_else(|e| {
             eprintln!("Failed to locate config directory: {e}");
             std::process::exit(1);
         });
+        let app = Self::new(config, system::updates_supported());
+
+        let open_dbus = Task::perform(Session::open(), |result| {
+            Message::DbusReady(
+                result
+                    .inspect_err(|e| eprintln!("Failed to connect to D-Bus: {e}"))
+                    .ok(),
+            )
+        });
+        let check = app.check_on_launch();
+
+        (app, Task::batch([open_dbus, focus_search(), check]))
+    }
+
+    fn new(config: ConfigManager, updates_supported: bool) -> Self {
+        let db = EmojiDatabase::embedded().expect("embedded emoji database is valid");
         let settings = config.load_settings().unwrap_or_else(|e| {
             eprintln!("Failed to load settings, using defaults: {e}");
             AppSettings::default()
         });
+        let update_state = config.load_update_state().unwrap_or_else(|e| {
+            eprintln!("Failed to load update state, starting over: {e}");
+            UpdateState::default()
+        });
 
-        let app = Self {
+        let mut app = Self {
             db,
             search_query: String::new(),
             selected_category: "smileys-emotion".to_string(),
@@ -122,21 +158,20 @@ impl App {
             settings,
             config,
             show_settings: false,
+            updates_supported,
+            update_state,
+            update_status: updater::Status::Idle,
+            pending_quit: None,
         };
-
-        let open_dbus = Task::perform(Session::open(), |result| {
-            Message::DbusReady(
-                result
-                    .inspect_err(|e| eprintln!("Failed to connect to D-Bus: {e}"))
-                    .ok(),
-            )
-        });
-
-        (app, Task::batch([open_dbus, focus_search()]))
+        app.update_status = app.remembered_offer();
+        app
     }
 
     fn subscription(&self) -> Subscription<Message> {
-        iced::event::listen_with(key_pressed)
+        Subscription::batch([
+            iced::event::listen_with(key_pressed),
+            iced::window::close_requests().map(|_| Message::Quit),
+        ])
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
@@ -167,6 +202,7 @@ impl App {
                     Setting::AutoPasteXdotool => &mut self.settings.auto_paste_xdotool,
                     Setting::LoadHiddenOnStartup => &mut self.settings.load_hidden_on_startup,
                     Setting::IconifyOnEsc => &mut self.settings.iconify_on_esc,
+                    Setting::CheckForUpdates => &mut self.settings.check_for_updates,
                 };
                 *value = !*value;
                 self.save_settings();
@@ -181,7 +217,14 @@ impl App {
             Message::DragWindow => {
                 return iced::window::latest().and_then(iced::window::drag);
             }
-            Message::Quit => return iced::exit(),
+            Message::CheckNow => return self.check_now(),
+            Message::UpdateChecked { manual, result } => self.update_checked(manual, result),
+            Message::InstallUpdate => return self.install_update(),
+            Message::UpdateInstalled(result) => return self.update_installed(result),
+            Message::SnoozeUpdate => self.snooze_update(),
+            Message::DismissUpdate => self.update_status = updater::Status::Idle,
+            Message::OpenReleasePage(url) => system::open_url(&url),
+            Message::Quit => return self.finish(None),
         }
         Task::none()
     }
@@ -190,7 +233,7 @@ impl App {
         let command = modifiers.control() || modifiers.command();
 
         match key.as_ref() {
-            Key::Named(Named::Escape) => return iced::exit(),
+            Key::Named(Named::Escape) => return self.finish(None),
             Key::Named(Named::Enter) if command => return self.copy_selection_buffer(),
             Key::Named(Named::Enter) if modifiers.shift() => {
                 if let Some(emoji) = self.selected_emoji() {
@@ -200,7 +243,7 @@ impl App {
             Key::Named(Named::Enter) => {
                 return match self.selected_emoji() {
                     Some(emoji) => self.copy_and_paste(emoji),
-                    None if self.search_query.is_empty() => iced::exit(),
+                    None if self.search_query.is_empty() => self.finish(None),
                     None => Task::none(),
                 };
             }
@@ -221,7 +264,7 @@ impl App {
             Key::Named(Named::ArrowDown) => {
                 return self.move_selection(view::EMOJI_COLUMNS as isize);
             }
-            Key::Character("q") if command => return iced::exit(),
+            Key::Character("q") if command => return self.finish(None),
             _ => {}
         }
         Task::none()
@@ -301,7 +344,7 @@ impl App {
     }
 
     /// Copy `text`, paste it into the previously focused app, then quit.
-    fn copy_and_paste(&self, text: String) -> Task<Message> {
+    fn copy_and_paste(&mut self, text: String) -> Task<Message> {
         let copy = if system::is_wayland() {
             iced::clipboard::write(text.clone())
         } else if let Err(e) = system::copy_to_clipboard(&text) {
@@ -310,9 +353,7 @@ impl App {
         } else {
             Task::none()
         };
-        copy.chain(Task::perform(paste(self.dbus.clone(), text), |()| {
-            Message::Quit
-        }))
+        copy.chain(self.finish(Some(text)))
     }
 
     fn save_settings(&self) {

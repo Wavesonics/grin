@@ -15,3 +15,8 @@ arboard.workspace = true
 grin-data = { path = "../grin-data" }
 grin-config = { path = "../grin-config" }
 grin-dbus = { path = "../grin-dbus" }
+grin-update = { path = "../grin-update" }
+dirs.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
