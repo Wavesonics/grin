@@ -34,6 +34,11 @@ const APP_IDS = [
 // Window titles of Grin and of the original Smile.
 const WINDOW_TITLES = ['Grin', 'Smile'];
 
+const FOCUS_POLL_MS = 20;
+const FOCUS_TIMEOUT_MS = 3000;
+// Time for the newly focused app to restore focus to its text field.
+const FOCUS_SETTLE_MS = 100;
+
 export default class GrinExtension extends Extension {
     constructor(metadata) {
         // console.log('extension initialized');
@@ -73,19 +78,56 @@ export default class GrinExtension extends Extension {
                 this.clipboard.set_text(St.ClipboardType.PRIMARY, copiedText);
             }
 
-            const t1 = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
-                this.getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_Control_L, Clutter.KeyState.RELEASED);
-                this.getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_Control_L, Clutter.KeyState.PRESSED);
-                this.getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_v, Clutter.KeyState.PRESSED);
-            });
-
-            const t2 = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
-                this.getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_Control_L, Clutter.KeyState.RELEASED);
-                this.getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_v, Clutter.KeyState.RELEASED);
-            });
-
-            this.timeouts.push(t1, t2);
+            this.pasteWhenGrinLosesFocus();
         });
+    }
+
+    addTimeout(ms, callback) {
+        const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+            const again = callback();
+            if (!again)
+                this.timeouts = this.timeouts.filter(t => t !== id);
+            return again;
+        });
+        this.timeouts.push(id);
+    }
+
+    // Grin signals before it quits, and its window can take a while to go away.
+    // A Ctrl+V sent before then would land in Grin.
+    pasteWhenGrinLosesFocus() {
+        this.disableTimeouts();
+        const deadline = GLib.get_monotonic_time() + FOCUS_TIMEOUT_MS * 1000;
+
+        this.addTimeout(FOCUS_POLL_MS, () => {
+            const focused = global.display.focus_window;
+            if (focused && !this.isGrinWindow(focused)) {
+                this.addTimeout(FOCUS_SETTLE_MS, () => this.sendCtrlV());
+                return GLib.SOURCE_REMOVE;
+            }
+            if (GLib.get_monotonic_time() >= deadline) {
+                console.warn('Grin: no other window took focus, not pasting');
+                return GLib.SOURCE_REMOVE;
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    sendCtrlV() {
+        const keyboard = this.getVirtualKeyboard();
+        const notify = (key, state) =>
+            keyboard.notify_keyval(Clutter.get_current_event_time(), key, state);
+
+        notify(Clutter.KEY_Control_L, Clutter.KeyState.RELEASED);
+        notify(Clutter.KEY_Control_L, Clutter.KeyState.PRESSED);
+        notify(Clutter.KEY_v, Clutter.KeyState.PRESSED);
+
+        // Not in this.timeouts: cancelling the release would leave Ctrl held.
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
+            notify(Clutter.KEY_v, Clutter.KeyState.RELEASED);
+            notify(Clutter.KEY_Control_L, Clutter.KeyState.RELEASED);
+            return GLib.SOURCE_REMOVE;
+        });
+        return GLib.SOURCE_REMOVE;
     }
 
     isGrinWindow(window) {
