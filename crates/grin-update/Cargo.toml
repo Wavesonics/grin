@@ -1,0 +1,10 @@
+[package]
+name = "grin-update"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+grin-config = { path = "../grin-config" }
+semver.workspace = true

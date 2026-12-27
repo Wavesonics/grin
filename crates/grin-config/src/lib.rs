@@ -38,6 +38,7 @@ pub struct AppSettings {
     pub iconify_on_esc: bool,
     /// Skin tone modifier hexcode applied to human emojis; empty for none.
     pub skintone_modifier: String,
+    pub check_for_updates: bool,
 }
 
 impl Default for AppSettings {
@@ -48,8 +49,33 @@ impl Default for AppSettings {
             load_hidden_on_startup: false,
             iconify_on_esc: false,
             skintone_modifier: String::new(),
+            check_for_updates: true,
         }
     }
+}
+
+/// A published release that can be installed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Release {
+    pub version: String,
+    /// Tarball download URL.
+    pub url: String,
+    /// Hex digest of the tarball.
+    pub sha256: String,
+    /// Human-readable release page.
+    pub page_url: String,
+}
+
+/// What the updater remembers between runs. Times are Unix seconds.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateState {
+    /// Last successful check.
+    pub last_check: i64,
+    /// Release found by the last successful check.
+    pub latest: Option<Release>,
+    pub snoozed_version: String,
+    pub snoozed_until: i64,
 }
 
 pub struct ConfigManager {
@@ -73,6 +99,14 @@ impl ConfigManager {
 
     pub fn save_settings(&self, settings: &AppSettings) -> Result<()> {
         write_json(&self.config_dir.join("settings.json"), settings)
+    }
+
+    pub fn load_update_state(&self) -> Result<UpdateState> {
+        read_json(&self.config_dir.join("grin_update.json"))
+    }
+
+    pub fn save_update_state(&self, state: &UpdateState) -> Result<()> {
+        write_json(&self.config_dir.join("grin_update.json"), state)
     }
 
     pub fn load_usage_history(&self) -> Result<HashMap<String, UsageEntry>> {
@@ -205,6 +239,27 @@ mod tests {
         let loaded = config.load_settings().unwrap();
         assert!(loaded.iconify_on_esc);
         assert!(loaded.auto_paste);
+        assert!(loaded.check_for_updates);
+    }
+
+    #[test]
+    fn update_state_roundtrip() {
+        let (_dir, config) = manager();
+        assert_eq!(config.load_update_state().unwrap(), UpdateState::default());
+
+        let state = UpdateState {
+            last_check: 1234567890,
+            latest: Some(Release {
+                version: "3.2.0".into(),
+                url: "https://example.com/grin.tar.gz".into(),
+                sha256: "abc".into(),
+                page_url: "https://example.com".into(),
+            }),
+            snoozed_version: "3.2.0".into(),
+            snoozed_until: 1234567891,
+        };
+        config.save_update_state(&state).unwrap();
+        assert_eq!(config.load_update_state().unwrap(), state);
     }
 
     #[test]
