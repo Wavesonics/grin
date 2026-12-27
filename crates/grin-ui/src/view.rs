@@ -1,3 +1,4 @@
+use crate::updater::{Status, VERSION};
 use crate::{App, Message, Setting, icons, theme};
 use grin_data::Emoji;
 use iced::widget::text::Shaping;
@@ -38,6 +39,10 @@ fn icon<'a>(handle: svg::Handle, size: f32) -> svg::Svg<'a> {
         .style(theme::icon_color(theme::TEXT))
 }
 
+fn thin_scrollbar() -> scrollable::Scrollbar {
+    scrollable::Scrollbar::new().width(4.0).margin(2.0)
+}
+
 /// The rounded, frameless window background.
 fn frame<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
     container(content)
@@ -55,6 +60,7 @@ impl App {
 
         let mut content = column![
             self.view_header(),
+            self.view_update_bar(),
             container(self.view_emoji_grid())
                 .padding(Padding {
                     top: 8.0,
@@ -139,6 +145,72 @@ impl App {
         .into()
     }
 
+    fn view_update_bar(&self) -> Option<Element<'_, Message>> {
+        matches!(
+            self.update_status,
+            Status::Available(_)
+                | Status::Installing(_)
+                | Status::Installed
+                | Status::Failed { .. }
+        )
+        .then(|| {
+            container(self.view_update_status())
+                .padding(Padding {
+                    top: 4.0,
+                    right: 4.0,
+                    bottom: 4.0,
+                    left: 10.0,
+                })
+                .width(Length::Fill)
+                .style(theme::update_bar)
+                .into()
+        })
+    }
+
+    /// What the updater is doing, with the actions that apply.
+    fn view_update_status(&self) -> Element<'_, Message> {
+        let action = |label, message| {
+            button(text(label).size(12))
+                .on_press(message)
+                .padding(6)
+                .style(theme::ghost)
+        };
+        let dismiss = || {
+            button(icon(icons::close(), 10.0))
+                .on_press(Message::DismissUpdate)
+                .padding(8)
+                .style(theme::ghost)
+        };
+        let line = |label: String| {
+            row![text(label).size(12).width(Length::Fill)]
+                .spacing(2)
+                .align_y(iced::Center)
+        };
+
+        match &self.update_status {
+            Status::Idle => line(format!("Grin {VERSION}")),
+            Status::Checking => line("Checking...".into()),
+            Status::UpToDate => line("Grin is up to date".into()),
+            Status::Available(release) => line(format!("Grin {} is available", release.version))
+                .push(action("Update", Message::InstallUpdate).style(theme::ghost_active))
+                .push(action("Later", Message::SnoozeUpdate)),
+            Status::Installing(_) if self.pending_quit.is_some() => {
+                line("Closing when the update finishes...".into()).height(28)
+            }
+            Status::Installing(release) => {
+                line(format!("Installing Grin {}...", release.version)).height(28)
+            }
+            Status::Installed => line("Updated, takes effect next launch".into()).push(dismiss()),
+            Status::Failed { error, page_url } => line(error.clone())
+                .push(action(
+                    "Open page",
+                    Message::OpenReleasePage(page_url.clone()),
+                ))
+                .push(dismiss()),
+        }
+        .into()
+    }
+
     /// The emojis in the grid: search results, or the selected category.
     pub(crate) fn visible_emojis(&self) -> Vec<&Emoji> {
         let mut emojis = if self.search_query.is_empty() {
@@ -180,10 +252,7 @@ impl App {
         .on_scroll(Message::GridScrolled)
         .height(Length::Fill)
         .direction(scrollable::Direction::Vertical(
-            scrollable::Scrollbar::new()
-                .width(4.0)
-                .margin(2.0)
-                .spacing(6.0),
+            thin_scrollbar().spacing(6.0),
         ))
         .style(theme::scrollbar)
         .into()
@@ -287,6 +356,8 @@ impl App {
             ),
             section_heading("Emoji Display", 12.0),
             skin_tones,
+            section_heading("Updates", 12.0),
+            self.view_update_settings(),
             container(
                 button(text("Close").size(14))
                     .on_press(Message::HideSettings)
@@ -300,7 +371,32 @@ impl App {
         ]
         .spacing(4);
 
-        frame(container(content).padding(16))
+        frame(
+            scrollable(container(content).padding(16).width(Length::Fill))
+                .height(Length::Fill)
+                .direction(scrollable::Direction::Vertical(thin_scrollbar()))
+                .style(theme::scrollbar),
+        )
+    }
+
+    fn view_update_settings(&self) -> Element<'_, Message> {
+        if !self.updates_supported {
+            return text("Updates are managed outside the app").size(13).into();
+        }
+        column![
+            toggle_row(
+                "Check for updates",
+                self.settings.check_for_updates,
+                Setting::CheckForUpdates
+            ),
+            button(text("Check now").size(12))
+                .on_press(Message::CheckNow)
+                .padding(6)
+                .style(theme::ghost),
+            self.view_update_status(),
+        ]
+        .spacing(4)
+        .into()
     }
 }
 
