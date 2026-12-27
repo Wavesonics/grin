@@ -76,6 +76,8 @@ pub struct UpdateState {
     pub latest: Option<Release>,
     pub snoozed_version: String,
     pub snoozed_until: i64,
+    /// Why installing `latest` failed, if the user has not seen it yet.
+    pub install_error: Option<String>,
 }
 
 pub struct ConfigManager {
@@ -257,6 +259,7 @@ mod tests {
             }),
             snoozed_version: "3.2.0".into(),
             snoozed_until: 1234567891,
+            install_error: Some("boom".into()),
         };
         config.save_update_state(&state).unwrap();
         assert_eq!(config.load_update_state().unwrap(), state);
