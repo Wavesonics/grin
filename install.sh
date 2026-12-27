@@ -116,7 +116,8 @@ install_missing() {
 
 src_bin=""
 for candidate in "$SRC/grin" "$SRC/target/release/grin"; do
-    if [[ -x $candidate ]]; then src_bin=$candidate; break; fi
+    # Not -x: the tarball may be unpacked on a noexec mount.
+    if [[ -f $candidate ]]; then src_bin=$candidate; break; fi
 done
 if [[ -z $src_bin ]]; then
     echo "Could not find the grin binary. Build it with: cargo build --release -p grin-ui" >&2

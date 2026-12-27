@@ -163,7 +163,7 @@ impl App {
             update_status: updater::Status::Idle,
             pending_quit: None,
         };
-        app.update_status = app.remembered_offer();
+        app.update_status = app.remembered_status();
         app
     }
 
@@ -222,7 +222,7 @@ impl App {
             Message::InstallUpdate => return self.install_update(),
             Message::UpdateInstalled(result) => return self.update_installed(result),
             Message::SnoozeUpdate => self.snooze_update(),
-            Message::DismissUpdate => self.update_status = updater::Status::Idle,
+            Message::DismissUpdate => self.dismiss_update(),
             Message::OpenReleasePage(url) => system::open_url(&url),
             Message::Quit => return self.finish(None),
         }

@@ -43,8 +43,24 @@ impl App {
         }
     }
 
-    /// The offer remembered from an earlier check.
-    pub(crate) fn remembered_offer(&self) -> Status {
+    /// What to show at launch: an install failure the user has not seen, or
+    /// the offer from an earlier check.
+    pub(crate) fn remembered_status(&self) -> Status {
+        let state = &self.update_state;
+        match (&state.install_error, &state.latest) {
+            (Some(error), Some(release))
+                if self.updates_supported && grin_update::is_newer(release, VERSION) =>
+            {
+                Status::Failed {
+                    error: error.clone(),
+                    page_url: release.page_url.clone(),
+                }
+            }
+            _ => self.remembered_offer(),
+        }
+    }
+
+    fn remembered_offer(&self) -> Status {
         if !self.updates_supported || !self.settings.check_for_updates {
             return Status::Idle;
         }
@@ -66,6 +82,9 @@ impl App {
 
     pub(crate) fn update_checked(&mut self, manual: bool, result: Result<Release, String>) {
         if let Ok(release) = &result {
+            if manual || self.update_state.latest.as_ref() != Some(release) {
+                self.update_state.install_error = None;
+            }
             self.update_state.last_check = system::unix_now();
             self.update_state.latest = Some(release.clone());
             self.save_update_state();
@@ -87,7 +106,7 @@ impl App {
             },
             // A manual check is in flight and will report.
             _ if self.update_status == Status::Checking => return,
-            Ok(_) => self.remembered_offer(),
+            Ok(_) => self.remembered_status(),
             Err(error) => {
                 eprintln!("Update check failed: {error}");
                 return;
@@ -120,7 +139,13 @@ impl App {
             }
         };
         match self.pending_quit.take() {
-            Some(text) => self.finish(text),
+            Some(text) => {
+                if let Status::Failed { error, .. } = &self.update_status {
+                    self.update_state.install_error = Some(error.clone());
+                    self.save_update_state();
+                }
+                self.finish(text)
+            }
             None => Task::none(),
         }
     }
@@ -131,6 +156,15 @@ impl App {
             self.save_update_state();
             self.update_status = Status::Idle;
         }
+    }
+
+    pub(crate) fn dismiss_update(&mut self) {
+        self.update_status = if self.update_state.install_error.take().is_some() {
+            self.save_update_state();
+            self.remembered_offer()
+        } else {
+            Status::Idle
+        };
     }
 
     /// Paste `text`, if any, and quit. Waits for a running install, with the
@@ -298,6 +332,57 @@ mod tests {
                 page_url: release().page_url,
             }
         );
+    }
+
+    /// An app whose install failed after the user had already quit.
+    fn failed_after_quit(dir: &TempDir) {
+        let mut app = installing(dir);
+        let _ = app.update(Message::Quit);
+        let _ = app.update(Message::UpdateInstalled(Err("boom".into())));
+        assert_eq!(app.pending_quit, None);
+    }
+
+    fn boom() -> Status {
+        Status::Failed {
+            error: "boom".into(),
+            page_url: release().page_url,
+        }
+    }
+
+    #[test]
+    fn failure_after_quitting_is_shown_until_dismissed() {
+        let dir = TempDir::new().unwrap();
+        failed_after_quit(&dir);
+
+        let mut app = app(&dir);
+        assert_eq!(app.update_status, boom());
+        checked(&mut app, false, Ok(release()));
+        assert_eq!(app.update_status, boom());
+
+        let _ = app.update(Message::DismissUpdate);
+        assert_eq!(app.update_status, Status::Available(release()));
+        assert_eq!(self::app(&dir).update_status, Status::Available(release()));
+    }
+
+    #[test]
+    fn failure_is_shown_with_automatic_checks_off() {
+        let dir = TempDir::new().unwrap();
+        failed_after_quit(&dir);
+        let _ = app(&dir).update(Message::SettingToggled(crate::Setting::CheckForUpdates));
+        assert_eq!(app(&dir).update_status, boom());
+    }
+
+    #[test]
+    fn newer_release_replaces_an_old_failure() {
+        let dir = TempDir::new().unwrap();
+        failed_after_quit(&dir);
+        let mut app = app(&dir);
+        let newer = Release {
+            version: "999.1.0".into(),
+            ..release()
+        };
+        checked(&mut app, false, Ok(newer.clone()));
+        assert_eq!(app.update_status, Status::Available(newer));
     }
 
     #[test]
