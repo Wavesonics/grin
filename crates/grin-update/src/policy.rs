@@ -8,7 +8,7 @@ const SNOOZE: i64 = 7 * DAY;
 
 /// A `last_check` in the future (the clock moved back) counts as due.
 pub fn check_due(state: &UpdateState, now: i64) -> bool {
-    !(0..DAY).contains(&(now - state.last_check))
+    !(0..DAY).contains(&now.saturating_sub(state.last_check))
 }
 
 /// Whether `release` is a stable version above `current`.
