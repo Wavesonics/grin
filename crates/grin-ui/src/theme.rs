@@ -63,6 +63,15 @@ pub fn search_field(_: &Theme) -> container::Style {
     }
 }
 
+/// The strip that offers an update.
+pub fn update_bar(_: &Theme) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(SURFACE)),
+        border: rounded(10.0),
+        ..container::Style::default()
+    }
+}
+
 pub fn separator(_: &Theme) -> container::Style {
     container::Style {
         background: Some(Background::Color(OUTLINE)),

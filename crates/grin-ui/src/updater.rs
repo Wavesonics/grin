@@ -65,12 +65,11 @@ impl App {
     }
 
     pub(crate) fn update_checked(&mut self, manual: bool, result: Result<Release, String>) {
-        let result = result.map(|release| {
+        if let Ok(release) = &result {
             self.update_state.last_check = system::unix_now();
             self.update_state.latest = Some(release.clone());
             self.save_update_state();
-            release
-        });
+        }
         if matches!(
             self.update_status,
             Status::Installing(_) | Status::Installed

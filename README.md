@@ -36,6 +36,10 @@ On a first install, log out and back in so GNOME loads the extension. To upgrade
 
 Requirements: *Noto Color Emoji*, and on X11, `xdotool`. The installer offers to install whichever are missing (`--install-deps` to accept without asking, `--no-deps` to skip the offer). It knows apt, dnf, pacman and zypper.
 
+### Updates
+
+Once a day at launch, Grin asks GitHub for the latest release and shows a bar when there is a newer one. *Update* downloads it, verifies its checksum and runs its installer; your shortcut and extension choices are kept, and the new version starts at the next launch. *Later* hides that version for a week. Turn the check off, or run one by hand, in the settings. This applies to copies installed with `install.sh`, not to Flatpak or source builds.
+
 ##  Usage
 
 Run `grin`, search or browse by category, and click an emoji. It is copied to the clipboard and pasted into the app you were using.
@@ -90,6 +94,7 @@ flatpak-builder build/ com.darkrockstudios.apps.smile.json --user --install --fo
 | `grin-data` | Emoji dataset (embedded in the binary) and tag search |
 | `grin-config` | Settings, usage history and custom tags (JSON files in the config directory) |
 | `grin-dbus` | D-Bus name, signals and extension detection |
+| `grin-update` | Finds releases on GitHub, verifies and installs them |
 | `grin-ui` | The `grin` binary: the iced application |
 
 The GNOME Shell extension that performs the paste on Wayland lives in `extension/`.
