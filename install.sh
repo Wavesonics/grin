@@ -124,7 +124,9 @@ if [[ -z $src_bin ]]; then
 fi
 
 echo "Installing Grin..."
-install -Dm755 "$src_bin" "$BIN"
+# Swap the binary in with a rename: Grin may be running this script to update itself.
+install -Dm755 "$src_bin" "$BIN.new"
+mv -f "$BIN.new" "$BIN"
 
 sed "s|^Exec=.*|Exec=$BIN|" "$SRC/data/$APP_ID.desktop" |
     install -Dm644 /dev/stdin "$DATA_HOME/applications/$APP_ID.desktop"
@@ -144,7 +146,9 @@ if [[ $install_extension -eq 1 ]]; then
     rm -rf "$ext_dest"
     mkdir -p "$(dirname "$ext_dest")"
     cp -r "$SRC/extension/$EXT_UUID" "$ext_dest"
-    if have_gsettings_schema org.gnome.shell; then
+    if [[ $ext_upgrade -eq 1 ]]; then
+        : # Leave it off if the user disabled it.
+    elif have_gsettings_schema org.gnome.shell; then
         gs_array_add org.gnome.shell enabled-extensions "$EXT_UUID"
     else
         echo "Could not enable the extension automatically; run: gnome-extensions enable $EXT_UUID"
