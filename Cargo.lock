@@ -1286,7 +1286,7 @@ dependencies = [
 
 [[package]]
 name = "grin-config"
-version = "3.1.1"
+version = "3.2.0"
 dependencies = [
  "dirs",
  "serde",
@@ -1296,7 +1296,7 @@ dependencies = [
 
 [[package]]
 name = "grin-data"
-version = "3.1.1"
+version = "3.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1304,14 +1304,14 @@ dependencies = [
 
 [[package]]
 name = "grin-dbus"
-version = "3.1.1"
+version = "3.2.0"
 dependencies = [
  "zbus",
 ]
 
 [[package]]
 name = "grin-ui"
-version = "3.1.1"
+version = "3.2.0"
 dependencies = [
  "arboard",
  "dirs",
@@ -1325,7 +1325,7 @@ dependencies = [
 
 [[package]]
 name = "grin-update"
-version = "3.1.1"
+version = "3.2.0"
 dependencies = [
  "grin-config",
  "semver",
